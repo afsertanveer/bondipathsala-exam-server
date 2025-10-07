@@ -42,6 +42,7 @@ const Remark = require("../model/Remark");
 const McqSpecialExam = require("../model/McqSpecialExam");
 const McqSpecialRank = require("../model/McqSpecialRank");
 const { uploadImages } = require("../utilities/bunnyUploader");
+const { getGlobalCache, setGlobalCache } = require("../utilities/global");
 
 //const sharp = require("sharp");
 
@@ -1227,6 +1228,11 @@ const updateAssignQuestion = async (req, res, next) => {
 const getRunningData = async (req, res, next) => {
   const sId = req.user.studentId;
   const eId = req.query.eId;
+  let responseObj = getGlobalCache("running_exam_" + eId);
+  if (responseObj) {
+    return res.status(200).json(responseObj);
+  }
+
   if (!ObjectId.isValid(sId) || !ObjectId.isValid(eId))
     return res.status(404).json("invalid student ID or exam ID.");
   let eId1, sId1;
@@ -1296,6 +1302,7 @@ const getRunningData = async (req, res, next) => {
   timeData["endTine"] = examEndTime;
   questionData = runningResponseLast;
   examData = getExamData.examId;
+  setGlobalCache("running_exam_" + eId, { timeData, questionData, examData });
   return res.status(200).json({ timeData, questionData, examData });
 };
 //submit answer or end time

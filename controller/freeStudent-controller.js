@@ -15,6 +15,7 @@ const examVariation = require("../utilities/exam-variation");
 const ExamRule = require("../model/ExamRule");
 const { response } = require("express");
 const PublishFreeExam = require("../model/PublishFreeExam");
+const { setGlobalCache, getGlobalCache } = require("../utilities/global");
 /**
  * login a student to a course
  * @param {Object} req courseId,regNo
@@ -61,7 +62,7 @@ const getLiveFreeExams = async (req, res, next) => {
     const upcomingFreeExams = await Exam.find({
       examFreeOrNot: true,
       status: true,
-      startTime: { $gt: sixHoursLater},
+      startTime: { $gt: sixHoursLater },
     }).sort({ startTime: 1 });
 
     res.status(200).json({
@@ -1354,6 +1355,10 @@ const updateAssignQuestionFree = async (req, res, next) => {
 const getRunningDataFree = async (req, res, next) => {
   const sId = req.user.studentId;
   const eId = req.query.eId;
+  let responseObj = getGlobalCache("free_running_exam_" + eId);
+  if (responseObj) {
+    return res.status(200).json(responseObj);
+  }
   if (!ObjectId.isValid(sId) || !ObjectId.isValid(eId))
     return res.status(404).json("invalid student ID or exam ID.");
   let eId1, sId1;
@@ -1427,6 +1432,7 @@ const getRunningDataFree = async (req, res, next) => {
   timeData["endTine"] = examEndTime;
   questionData = runningResponseLast;
   examData = getExamData.examId;
+  setGlobalCache("free_running_exam_" + eId, { timeData, questionData, examData })
   return res.status(200).json({ timeData, questionData, examData });
 };
 const submitAnswerFree1 = async (req, res, next) => {
@@ -1954,7 +1960,7 @@ const updateRankFree = async (req, res, next) => {
   return res.status(201).json("Success!");
 };
 
-const getExamList = async(req,res,next)=>{
+const getExamList = async (req, res, next) => {
   let mobileNo = req.query.mobileNo;
   // console.log(mobileNo);
   if (!mobileNo)
@@ -1970,7 +1976,7 @@ const getExamList = async(req,res,next)=>{
   studentIdObj = studentInfo._id;
   let dataList = null;
   try {
-   dataList = await FreeMcqRank.find({ freeStudentId: studentInfo._id })
+    dataList = await FreeMcqRank.find({ freeStudentId: studentInfo._id })
       .populate({
         path: "examId", // field name in FreeMcqRank schema
         model: "Exam",  // name of the Exam model
